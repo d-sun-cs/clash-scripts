@@ -2,9 +2,14 @@
 // 用户自定义配置区域 (修改这里即可，无需翻看下方代码)
 // ============================================================
 
+// 服务商更换地址时只改主机名，不要写入订阅链接或密钥。
+const HAITA_HOST = "su.anywayfosec.xyz";
+
 // 1. 自定义规则列表：
 const MY_RULES = [
-  
+  // Haita Cloud 更新订阅时走直连，避免依赖当前自动选择的节点。
+  "DOMAIN," + HAITA_HOST + ",DIRECT",
+
   "RULE-SET,private,DIRECT",
   
   // 广告拦截
@@ -173,8 +178,22 @@ function main(config) {
     return parts.join(",");
   });
 
+  // Haita 启用了 respect-rules，备用 DNS 会跟着自动选点走。
+  // 仅让订阅域名使用原配置的主 DNS，不等待代理上的备用 DNS。
+  const dns = config.dns;
+  const subscriptionDns = dns?.enable && dns.nameserver?.length ? {
+    dns: {
+      ...dns,
+      "nameserver-policy": {
+        ...dns["nameserver-policy"],
+        [HAITA_HOST]: dns.nameserver
+      }
+    }
+  } : {};
+
   return {
     ...config,
+    ...subscriptionDns,
     "proxy-groups": [...groups, ...originalGroups],
     "rule-providers": providers,
     rules,
